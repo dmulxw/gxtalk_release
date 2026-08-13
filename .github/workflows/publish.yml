@@ -19,22 +19,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout release repo
-        uses: actions/checkout@v4
-
       - name: Checkout source repo
         uses: actions/checkout@v4
         with:
           repository: ${{ env.SOURCE_REPOSITORY }}
           path: source
-
-      - name: Prepare build context
-        run: |
-          cp source/Dockerfile ./Dockerfile
-          cp source/Cargo.toml ./Cargo.toml
-          cp source/Cargo.lock ./Cargo.lock
-          cp -r source/src ./src
-          cp -r source/static ./static
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -56,8 +46,8 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: ./Dockerfile
+          context: ./source
+          file: ./source/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: |
