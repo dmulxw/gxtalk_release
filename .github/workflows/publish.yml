@@ -1,0 +1,66 @@
+name: build-and-push-ghcr
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/dmulxw/gxtalk-gateway
+  SOURCE_REPOSITORY: dmulxw/gxtalk-gateway
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout release repo
+        uses: actions/checkout@v4
+
+      - name: Checkout source repo
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE_REPOSITORY }}
+          path: source
+
+      - name: Prepare build context
+        run: |
+          cp source/Dockerfile ./Dockerfile
+          cp source/Cargo.toml ./Cargo.toml
+          cp source/Cargo.lock ./Cargo.lock
+          cp -r source/src ./src
+          cp -r source/static ./static
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=ref,event=tag
+            type=sha
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/dmulxw/gxtalk_release
+            org.opencontainers.image.title=gxtalk-gateway
+            org.opencontainers.image.description=GX Talk gateway image
