@@ -12,7 +12,8 @@ permissions:
 
 env:
   IMAGE_NAME: ghcr.io/dmulxw/gxtalk-gateway
-  SOURCE_REPOSITORY: dmulxw/gxtalk-gateway
+  SOURCE_REPOSITORY: dmulxw/gxtalk
+  SOURCE_SUBDIR: gxtalk-gateway
 
 jobs:
   build:
@@ -46,8 +47,8 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: ./source
-          file: ./source/Dockerfile
+          context: ./source/${{ env.SOURCE_SUBDIR }}
+          file: ./source/${{ env.SOURCE_SUBDIR }}/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: |
